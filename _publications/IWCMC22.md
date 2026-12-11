@@ -4,7 +4,7 @@ corr: "Z. Gao"
 title: "Model-Driven Deep Learning Based Precoding for FDD Cell-Free Massive MIMO with Imperfect CSI"
 type: "Conference"
 venue: "Proc. IEEE International Wireless Communications and Mobile Computing (IWCMC)"
-location: "Dalian, Liaoning, China"
+location: "Dubrovnik, Croatia"
 collection: publications
 category: conferences
 # permalink: /publication/2009-10-01-paper-title-number-1

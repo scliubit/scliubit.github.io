@@ -1,7 +1,7 @@
 ---
 authors: "S. Liu, X. Yu, Z. Gao, and D. W. K. Ng"
 corr: "X. Yu"
-title: "DPSS-based dictionary design for near-field XL-MIMO channel estimation"
+title: "DPSS-Based Codebook Design for Near-Field XL-MIMO Channel Estimation"
 type: "Conference"
 venue: "Proc. IEEE Int. Conf. Commun. (ICC)"
 location: "Denver, CO, USA"

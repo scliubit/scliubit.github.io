@@ -1,5 +1,5 @@
 ---
-authors: "S. Liu, Z. Gao, J. Zhang, M. D. Renzo and M. -S. Alouini"
+authors: "S. Liu, Z. Gao, J. Zhang, M. Di Renzo, and M.-S. Alouini"
 corr: "Z. Gao"
 title: "Deep Denoising Neural Network Assisted Compressive Channel Estimation for mmWave Intelligent Reflecting Surfaces"
 type: "Journal"

@@ -1,6 +1,7 @@
 ---
-authors: "H. Sun, S. Liu, X. Yu, Y. Sun"
+authors: "H. Sun, S. Liu, X. Yu, and Y. Sun"
 corr: "X. Yu"
+order: 2
 title: "Flow Matching-Based Active Learning for Radio Map Construction with Low-Altitude UAVs"
 type: "Conference"
 venue: "Proc. IEEE ICASSP"
@@ -9,7 +10,7 @@ collection: publications
 category: conferences
 # permalink: /publication/2009-10-01-paper-title-number-1
 # excerpt: 'This paper is about the number 1. The number 2 is left for future work.'
-date: "Apr. 2026"
+date: "May 2026"
 paperurl: 'https://ieeexplore.ieee.org/document/11463842'
 arxiv: 'https://arxiv.org/abs/2509.13822'
 DOI: '10.1109/ICASSP55912.2026.11463842'
