@@ -276,7 +276,7 @@
       return;
     }
 
-    // Strict single-turn lock: remove send button from DOM immediately
+    /* Strict single-turn lock: remove send button from DOM immediately */
     hasSubmitted = true;
     if (sendBtn && sendBtn.parentNode) {
       sendBtn.parentNode.removeChild(sendBtn);
