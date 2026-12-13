@@ -4,7 +4,7 @@
       <span class="ai-box__title"><span class="ai-box__prompt-mark" aria-hidden="true">&gt;</span> Ask me Anything</span>
       <!-- <span class="ai-box__badge">1-turn &middot; repo-only</span> -->
     </div>
-    <span class="ai-box__stats" id="ai-box-stats" title="Cumulative usage for this homepage AI service (deepseek-flash)">deepseek-flash &middot; ctx &hellip; &middot; $&hellip;</span>
+    <span class="ai-box__stats" id="ai-box-stats" title="Cumulative usage for this homepage AI service (deepseek-flash)">deepseek-flash &middot; &hellip; served &middot; &hellip;% budget left</span>
   </div>
 
   <form class="ai-box__form" id="ai-box-form" novalidate>
@@ -59,21 +59,6 @@
 
   var hasSubmitted = false;
 
-  function formatTokens(n) {
-    var num = Number(n) || 0;
-    if (num >= 1000000) {
-      var m = num / 1000000;
-      return (m === Math.floor(m) ? String(m) : m.toFixed(1)) + "M";
-    }
-    if (num >= 1000) return (num / 1000).toFixed(1) + "k";
-    return String(num);
-  }
-
-  function formatUsd(val) {
-    var num = Number(val) || 0;
-    return "$" + num.toFixed(4);
-  }
-
   function formatLatency(ms) {
     if (ms >= 1000) return (ms / 1000).toFixed(2) + "s";
     return Math.round(ms) + "ms";
@@ -82,32 +67,32 @@
   function renderStats(data) {
     if (!statsEl || !data) return;
     var model = data.model || "deepseek-flash";
-    var totalTokens = Number(data.totalTokens) || 0;
     var totalCost = Number(data.totalCostUsd) || 0;
+    var reqCount = Number(data.totalRequests) || 0;
+    var budget = Number(data.budgetUsd);
+    if (isNaN(budget) || budget <= 0) budget = 20;
+
+    var remainPct;
+    if (typeof data.budgetRemainingPct === "number" && !isNaN(data.budgetRemainingPct)) {
+      remainPct = Math.max(0, Math.min(100, data.budgetRemainingPct));
+    } else {
+      remainPct = Math.max(0, Math.min(100, ((budget - totalCost) / budget) * 100));
+    }
+
+    var parts = [
+      model,
+      reqCount.toLocaleString() + " served",
+      remainPct.toFixed(2) + "% budget left"
+    ];
+    statsEl.textContent = parts.join(" · ");
+
     var promptTokens = Number(data.promptTokens) || 0;
     var cacheHit = Number(data.cacheHitTokens) || 0;
     var hitRate = promptTokens > 0 ? Math.round((cacheHit / promptTokens) * 100) : 0;
-    var reqCount = Number(data.totalRequests) || 0;
-    var budget = Number(data.budgetUsd);
-    var ctxTok = Number(data.contextTokens) || 0;
-    var ctxWin = Number(data.contextWindow) || 1000000;
-
-    var parts = [model];
-    if (ctxTok > 0 && ctxWin > 0) {
-      parts.push("ctx " + formatTokens(ctxTok) + "/" + formatTokens(ctxWin));
-    }
-    parts.push(formatUsd(totalCost));
-    statsEl.textContent = parts.join(" · ");
-
-    var ctxPct = ctxWin > 0 ? ((ctxTok / ctxWin) * 100).toFixed(1) : "0.0";
     var tip = "Model: " + model
-      + (ctxTok > 0 ? " | Prefill ctx: " + ctxTok.toLocaleString() + " / " + ctxWin.toLocaleString() + " tok (" + ctxPct + "%)" : "")
-      + " | Requests: " + reqCount
-      + " | Total billed: " + totalTokens.toLocaleString() + " tok (Cache hit: " + hitRate + "%)"
-      + " | Spent: $" + totalCost.toFixed(6) + " USD";
-    if (!isNaN(budget) && budget > 0) {
-      tip += " / $" + budget.toFixed(2) + " USD cap";
-    }
+      + " | Served: " + reqCount.toLocaleString()
+      + " | Cache hit: " + hitRate + "%"
+      + " | Budget remaining: " + remainPct.toFixed(2) + "% ($" + budget.toFixed(0) + " cap)";
     statsEl.title = tip;
   }
 
@@ -393,7 +378,6 @@
             var hitPct = Math.round((hitTok / promptTok) * 100);
             statusParts.push(hitPct + "% cached");
           }
-          statusParts.push("$" + (Number(turnInfo.costUsd) || 0).toFixed(5));
 
           var tipParts = [
             "Prompt: " + promptTok.toLocaleString() + " tok (" + hitTok.toLocaleString() + " cached)",
