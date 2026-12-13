@@ -1,0 +1,305 @@
+/* ==========================================================================
+   Homepage Single-Turn AI Guide Box
+   Inherits theme CSS custom properties for all 6 themes (light & dark).
+   Uses color-mix() tokens so internal lines remain crisp on every theme
+   (including Default light where --global-border-color is near-white #f2f3f3).
+   ========================================================================== */
+
+.ai-box {
+  --ai-line-color: var(--global-dark-border-color, var(--global-border-color));
+  --ai-line-color: #{"color-mix(in srgb, var(--global-text-color) 20%, var(--global-bg-color))"};
+  --ai-line-strong: var(--global-dark-border-color, var(--global-border-color));
+  --ai-line-strong: #{"color-mix(in srgb, var(--global-text-color) 32%, var(--global-bg-color))"};
+
+  margin: 1rem 0 1.25rem;
+  border: 1.5px solid var(--global-link-color);
+  border-radius: 8px;
+  background: var(--global-code-background-color);
+  color: var(--global-text-color);
+  box-shadow: none;
+  overflow: hidden;
+  transition: border-color 0.2s ease;
+
+  &:focus-within {
+    border-color: var(--global-link-color);
+    box-shadow: none;
+  }
+}
+
+.ai-box__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 6px 12px;
+  padding: 7px 12px;
+  border-bottom: 1px solid var(--ai-line-color);
+  background: var(--global-bg-color);
+  font-family: "SFMono-Regular", Consolas, "Liberation Mono", Menlo, monospace;
+  font-size: 0.72rem;
+  line-height: 1.4;
+}
+
+.ai-box__header-left {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.ai-box__title {
+  font-weight: 600;
+  color: var(--global-text-color);
+  letter-spacing: 0.01em;
+}
+
+.ai-box__prompt-mark {
+  color: var(--global-footnote-color);
+  margin-right: 2px;
+}
+
+.ai-box__badge {
+  padding: 1px 6px;
+  border: 1px solid var(--ai-line-color);
+  border-radius: 4px;
+  background: var(--global-code-background-color);
+  color: var(--global-text-color-light);
+  font-size: 0.66rem;
+}
+
+.ai-box__stats {
+  color: var(--global-text-color-light);
+  font-size: 0.68rem;
+  cursor: help;
+}
+
+.ai-box__form {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 12px;
+  background: var(--global-bg-color);
+
+  &.is-locked {
+    background: var(--global-code-background-color);
+  }
+}
+
+.ai-box__chevron {
+  flex-shrink: 0;
+  font-family: "SFMono-Regular", Consolas, "Liberation Mono", Menlo, monospace;
+  font-size: 0.85rem;
+  font-weight: 700;
+  color: var(--global-link-color);
+  user-select: none;
+}
+
+.ai-box__input {
+  flex: 1 1 auto;
+  min-width: 0;
+  width: 100%;
+  margin: 0;
+  padding: 4px 2px;
+  border: 0;
+  background: transparent;
+  color: var(--global-text-color);
+  font-size: 0.88rem;
+  line-height: 1.45;
+  outline: none;
+  box-shadow: none;
+
+  &::placeholder {
+    color: var(--global-text-color-light);
+    opacity: 0.85;
+  }
+
+  &[readonly] {
+    color: var(--global-text-color);
+    cursor: default;
+    opacity: 0.92;
+  }
+}
+
+.ai-box__send,
+.ai-box__clear {
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 11px;
+  border: 1px solid var(--ai-line-strong);
+  border-radius: 5px;
+  background: var(--global-code-background-color);
+  color: var(--global-text-color);
+  font-family: "SFMono-Regular", Consolas, "Liberation Mono", Menlo, monospace;
+  font-size: 0.75rem;
+  font-weight: 600;
+  line-height: 1.4;
+  cursor: pointer;
+  transition: border-color 0.15s ease, color 0.15s ease, background-color 0.15s ease;
+
+  kbd {
+    display: inline-block;
+    padding: 0 3px;
+    border: 0;
+    background: transparent;
+    color: var(--global-text-color-light);
+    font-family: inherit;
+    font-size: 0.74rem;
+    box-shadow: none;
+  }
+
+  &:hover,
+  &:focus-visible {
+    border-color: var(--global-link-color);
+    color: var(--global-link-color);
+    background: var(--global-bg-color);
+    outline: none;
+  }
+}
+
+.ai-box__clear {
+  background: var(--global-bg-color);
+}
+
+.ai-box__chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 0 12px 9px;
+  background: var(--global-bg-color);
+}
+
+.ai-box__chip {
+  padding: 2px 8px;
+  border: 1px solid var(--ai-line-color);
+  border-radius: 999px;
+  background: var(--global-code-background-color);
+  color: var(--global-text-color-light);
+  font-family: "SFMono-Regular", Consolas, "Liberation Mono", Menlo, monospace;
+  font-size: 0.68rem;
+  line-height: 1.45;
+  cursor: pointer;
+  transition: border-color 0.15s ease, color 0.15s ease, background-color 0.15s ease;
+
+  &:hover,
+  &:focus-visible {
+    border-color: var(--global-link-color);
+    color: var(--global-link-color);
+    background: var(--global-bg-color);
+    outline: none;
+  }
+}
+
+.ai-box__output-wrap {
+  border-top: 1px solid var(--ai-line-color);
+  background: var(--global-code-background-color);
+}
+
+.ai-box__output {
+  padding: 11px 14px 9px;
+  font-size: 0.87rem;
+  line-height: 1.6;
+  color: var(--global-text-color);
+
+  p {
+    margin: 0 0 0.55em;
+    text-align: left !important;
+    text-justify: auto !important;
+
+    &:last-child {
+      margin-bottom: 0;
+    }
+  }
+
+  ul,
+  ol {
+    margin: 0.35em 0 0.55em;
+    padding-left: 1.3em;
+
+    &:last-child {
+      margin-bottom: 0;
+    }
+
+    li {
+      margin-bottom: 0.25em;
+      text-align: left;
+    }
+  }
+
+  code {
+    padding: 0.1em 0.35em;
+    border-radius: 3px;
+    background: var(--global-bg-color);
+    border: 1px solid var(--ai-line-color);
+    font-size: 0.85em;
+  }
+
+  a {
+    color: var(--global-link-color);
+    text-decoration: underline;
+    text-underline-offset: 2px;
+
+    &:hover {
+      color: var(--global-link-color-hover);
+    }
+  }
+
+  &.is-streaming::after {
+    content: "\258C";
+    display: inline-block;
+    margin-left: 2px;
+    color: var(--global-link-color);
+    animation: ai-box-blink 0.9s steps(1) infinite;
+  }
+}
+
+@keyframes ai-box-blink {
+  50% {
+    opacity: 0;
+  }
+}
+
+.ai-box__status {
+  color: var(--global-text-color-light);
+  font-style: italic;
+}
+
+.ai-box__error {
+  color: var(--global-footnote-color);
+}
+
+.ai-box__footer {
+  padding: 6px 14px 7px;
+  border-top: 1px dashed var(--ai-line-color);
+  font-family: "SFMono-Regular", Consolas, "Liberation Mono", Menlo, monospace;
+  font-size: 0.67rem;
+  color: var(--global-text-color-light);
+  opacity: 0.92;
+  cursor: help;
+}
+
+@media (max-width: 600px) {
+  .ai-box__header {
+    padding: 7px 10px;
+  }
+
+  .ai-box__form {
+    padding: 8px 10px;
+  }
+
+  .ai-box__input {
+    font-size: 16px;
+  }
+
+  .ai-box__chips {
+    padding: 0 10px 8px;
+  }
+
+  .ai-box__output {
+    padding: 10px 12px 8px;
+  }
+
+  .ai-box__footer {
+    padding: 5px 12px 6px;
+  }
+}

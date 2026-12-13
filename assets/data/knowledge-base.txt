@@ -1,0 +1,78 @@
+---
+layout: null
+permalink: /assets/data/knowledge-base.md
+sitemap: false
+---
+# Knowledge Base: Shicong Liu & scliubit.github.io
+
+## 1. Website & Author Profile
+- Full Name: {{ site.author.name }}
+- Website URL: {{ site.url }}
+- GitHub Repository: https://github.com/{{ site.repository }}
+- Role & Bio: {{ site.author.bio | strip_html | normalize_whitespace }}
+- Affiliation: {{ site.author.employer }} ({{ site.author.location }})
+- Academic Advisors: Ph.D. supervised by Prof. Xianghao YU (https://www.ee.cityu.edu.hk/~alexyu/) at City University of Hong Kong; B.S. and M.S. in Electrical Engineering at Beijing Institute of Technology supervised by Prof. Zhen GAO (https://gaozhen16.github.io).
+- Email: {{ site.author.email }}
+- Full CV (PDF): {{ site.url }}/files/CV_Shicong.pdf
+- Google Scholar: {{ site.author.googlescholar }}
+- ORCID: {{ site.author.orcid }}
+- ResearchGate: {{ site.author.researchgate }}
+- GitHub: https://github.com/{{ site.author.github }}
+- Unsplash Photography: https://unsplash.com/@{{ site.author.unsplash }}
+
+### Website Navigation & Interactive Features
+- Homepage ({{ site.url }}/): Biography, News ({{ site.url }}/#news), Research overview ({{ site.url }}/#research), Selected Publications ({{ site.url }}/#publications), and 6 selectable color themes (`claude`, `sunrise`, `one-dark-pro`, `tidal`, `retro` with self-hosted pixel fonts, `default`) plus Light/Dark mode toggle.
+- Conference Deadline Timeline ({{ site.url }}/conf-timeline.html): Interactive tracker and `.ics` calendar subscription ({{ site.url }}/files/conference-calendar.ics) for IEEE ComSoc/SPS wireless communications and signal processing conferences.
+- Interactive Toy Demo ({{ site.url }}/demo.html): Interactive visualization demo for near-field optimal movable antenna placement.
+- Full Publications Archive: {{ site.url }}/publications/
+- Academic Talks & Seminars: {{ site.url }}/talks/
+- Photography Album / Portfolio: {{ site.url }}/portfolio/
+- Blog Posts Archive: {{ site.url }}/year-archive/
+
+## 2. Homepage Bio & News
+{% assign about_p = site.pages | where: "permalink", "/" | first %}{% if about_p %}{{ about_p.content | split: "Hello :-)" | last | split: "</details>" | first | prepend: "Hello :-) " | strip_html | normalize_whitespace }}{% endif %}
+
+## 3. Research Topics
+{% assign researches = site.researches | sort: "order" %}{% for r in researches %}
+### {{ r.title }}
+- Summary: {{ r.summary | strip_html | normalize_whitespace }}
+- Tags: {{ r.tags | join: ", " }}
+- Related Link: {% if r.link contains "http" %}{{ r.link }}{% else %}{{ site.url }}{{ r.link }}{% endif %}
+{% endfor %}
+
+## 4. Publications
+{% assign pubs = site.publications %}{% assign sort_keys = "" %}{% for pub in pubs %}{% assign ts = pub.date | date: "%Y%m%d" | plus: 0 %}{% assign inv = 99999999 | minus: ts %}{% assign ord = pub.order | default: 50 | plus: 100 | append: "" | remove_first: "1" %}{% assign idx = forloop.index0 | plus: 100 | append: "" | remove_first: "1" %}{% capture sort_keys %}{{ sort_keys }}{{ inv }}-{{ ord }}-{{ idx }};{% endcapture %}{% endfor %}{% assign sort_keys = sort_keys | split: ";" | sort %}{% for key in sort_keys %}{% assign parts = key | split: "-" %}{% assign idx0 = parts[2] | plus: 0 %}{% assign pub = pubs[idx0] %}
+### {{ pub.title | strip_html | normalize_whitespace }}
+- Type: {{ pub.type }} | Date: {{ pub.date | date: "%b. %Y" }}{% if pub.status %} | Status: {{ pub.status }}{% endif %}{% if pub.notes %} | Notes: {{ pub.notes }}{% endif %}
+- Authors: {{ pub.authors }}{% if pub.corr %} (Corresponding author: {{ pub.corr }}){% endif %}
+- Venue: {{ pub.venue }}{% if pub.vol %}, vol. {{ pub.vol }}{% endif %}{% if pub.issue %}, no. {{ pub.issue }}{% endif %}{% if pub.pp %}, pp. {{ pub.pp }}{% endif %}{% if pub.location %}, {{ pub.location }}{% endif %}{% if pub.DOI %} | DOI: {{ pub.DOI }}{% endif %}
+- Links:{% if pub.arxiv %} arXiv={{ pub.arxiv }}{% endif %}{% if pub.paperurl %} Paper={% if pub.paperurl contains "http" %}{{ pub.paperurl }}{% else %}{{ site.url }}{{ pub.paperurl }}{% endif %}{% endif %}{% if pub.poster %} Poster={% if pub.poster contains "http" %}{{ pub.poster }}{% else %}{{ site.url }}{{ pub.poster }}{% endif %}{% endif %}{% if pub.codes %} Codes={{ pub.codes }}{% endif %}{% if pub.demo %} Demo={% if pub.demo contains "http" %}{{ pub.demo }}{% else %}{{ site.url }}{{ pub.demo }}{% endif %}{% endif %}{% if pub.errata %} Erratum={% if pub.errata contains "http" %}{{ pub.errata }}{% else %}{{ site.url }}{{ pub.errata }}{% endif %}{% endif %}{% if pub.slidesurl %} Slides={% if pub.slidesurl contains "http" %}{{ pub.slidesurl }}{% else %}{{ site.url }}{{ pub.slidesurl }}{% endif %}{% endif %}
+{% if pub.excerpt %}- Abstract: {{ pub.excerpt | strip_html | normalize_whitespace }}{% endif %}
+{% endfor %}
+
+## 5. Talks & Seminars
+{% assign talks = site.talks | sort: "date" | reverse %}{% for talk in talks %}
+### {{ talk.title | strip_html | normalize_whitespace }}
+- Type: {{ talk.type }} | Venue: {{ talk.venue }} | Location: {{ talk.location }} | Date: {{ talk.date | date: "%Y-%m-%d" }}
+- URL: {{ site.url }}{{ talk.url }}{% if talk.slidesurl %} | Slides: {% if talk.slidesurl contains "http" %}{{ talk.slidesurl }}{% else %}{{ site.url }}{{ talk.slidesurl }}{% endif %}{% endif %}
+{% if talk.abstract_en %}- Abstract (EN): {{ talk.abstract_en | strip_html | normalize_whitespace }}{% endif %}
+{% if talk.abstract_zh %}- Abstract (ZH): {{ talk.abstract_zh | strip_html | normalize_whitespace }}{% endif %}
+{% endfor %}
+
+## 6. Blog Posts
+{% for post in site.posts %}{% if post.hidden != true %}
+### {{ post.title | strip_html | normalize_whitespace }}
+- Date: {{ post.date | date: "%Y-%m-%d" }} | URL: {{ site.url }}{{ post.url }}{% if post.translation %} | Translation: {{ site.url }}{{ post.translation }}{% endif %}{% if post.tags %} | Tags: {{ post.tags | join: ", " }}{% endif %}
+{% if post.excerpt %}- Summary: {{ post.excerpt | strip_html | normalize_whitespace }}{% endif %}
+- Content Excerpt: {{ post.content | strip_html | normalize_whitespace | truncate: 2800 }}
+{% else %}
+- English Mirror Post: {{ post.title | strip_html | normalize_whitespace }} ({{ post.date | date: "%Y-%m-%d" }}) | URL: {{ site.url }}{{ post.url }}{% if post.translation %} (English version of {{ site.url }}{{ post.translation }}){% endif %}{% if post.excerpt %} | Summary: {{ post.excerpt | strip_html | normalize_whitespace }}{% endif %}
+{% endif %}{% endfor %}
+
+## 7. Portfolio & Photography Albums
+{% for item in site.portfolio %}
+### {{ item.title | strip_html | normalize_whitespace }}
+- URL: {{ site.url }}{{ item.url }}
+{% if item.excerpt %}- Excerpt: {{ item.excerpt | strip_html | normalize_whitespace }}{% endif %}
+- Description: {{ item.content | strip_html | normalize_whitespace | truncate: 700 }}
+{% endfor %}

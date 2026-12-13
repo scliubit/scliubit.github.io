@@ -1,0 +1,427 @@
+<section class="ai-box" id="home-ai-box" data-api-base="{{ site.ai_api_base }}" aria-label="Single-turn AI Guide">
+  <div class="ai-box__header">
+    <div class="ai-box__header-left">
+      <span class="ai-box__title"><span class="ai-box__prompt-mark" aria-hidden="true">&gt;</span> Ask me Anything</span>
+      <!-- <span class="ai-box__badge">1-turn &middot; repo-only</span> -->
+    </div>
+    <span class="ai-box__stats" id="ai-box-stats" title="Cumulative usage for this homepage AI service (deepseek-flash)">deepseek-flash &middot; ctx &hellip; &middot; $&hellip;</span>
+  </div>
+
+  <form class="ai-box__form" id="ai-box-form" novalidate>
+    <span class="ai-box__chevron" aria-hidden="true">&gt;</span>
+    <input
+      class="ai-box__input"
+      id="ai-box-input"
+      type="text"
+      maxlength="300"
+      autocomplete="off"
+      spellcheck="false"
+      placeholder="Question(s) about Shicong's research, papers, or this site..."
+      aria-label="Ask one question about Shicong Liu and this website"
+    />
+    <button class="ai-box__send" id="ai-box-send" type="submit">Ask <kbd>&#x21B5;</kbd></button>
+  </form>
+
+  <div class="ai-box__chips" id="ai-box-chips" role="group" aria-label="Suggested questions">
+    <button type="button" class="ai-box__chip" data-q="What are Shicong Liu's research areas and recent news?">Research focus &amp; news?</button>
+    <button type="button" class="ai-box__chip" data-q="List Shicong's papers on movable antennas and bending beams with links.">Movable antenna &amp; bending beam papers?</button>
+    <button type="button" class="ai-box__chip" data-q="What interactive tools and pages are available on this website?">What tools are on this site?</button>
+    <button type="button" class="ai-box__chip" data-q="Recent work of Shicong?">Recent Work?</button>
+  </div>
+
+  <div class="ai-box__output-wrap" id="ai-box-output-wrap" hidden>
+    <div class="ai-box__output" id="ai-box-output" aria-live="polite"></div>
+    <div class="ai-box__footer" id="ai-box-footer"></div>
+  </div>
+</section>
+
+<script>
+(function () {
+  var root = document.getElementById("home-ai-box");
+  if (!root) return;
+
+  var apiBase = (root.getAttribute("data-api-base") || "").replace(/\/+$/, "");
+  var formEl = document.getElementById("ai-box-form");
+  var inputEl = document.getElementById("ai-box-input");
+  var sendBtn = document.getElementById("ai-box-send");
+  var chipsEl = document.getElementById("ai-box-chips");
+  var statsEl = document.getElementById("ai-box-stats");
+  var outputWrap = document.getElementById("ai-box-output-wrap");
+  var outputEl = document.getElementById("ai-box-output");
+  var footerEl = document.getElementById("ai-box-footer");
+
+  var clearBtn = document.createElement("button");
+  clearBtn.type = "button";
+  clearBtn.id = "ai-box-clear";
+  clearBtn.className = "ai-box__clear";
+  clearBtn.title = "Clear response and start a new single-turn question";
+  clearBtn.textContent = "Clear \u21BA";
+
+  var hasSubmitted = false;
+
+  function formatTokens(n) {
+    var num = Number(n) || 0;
+    if (num >= 1000000) {
+      var m = num / 1000000;
+      return (m === Math.floor(m) ? String(m) : m.toFixed(1)) + "M";
+    }
+    if (num >= 1000) return (num / 1000).toFixed(1) + "k";
+    return String(num);
+  }
+
+  function formatUsd(val) {
+    var num = Number(val) || 0;
+    return "$" + num.toFixed(4);
+  }
+
+  function formatLatency(ms) {
+    if (ms >= 1000) return (ms / 1000).toFixed(2) + "s";
+    return Math.round(ms) + "ms";
+  }
+
+  function renderStats(data) {
+    if (!statsEl || !data) return;
+    var model = data.model || "deepseek-flash";
+    var totalTokens = Number(data.totalTokens) || 0;
+    var totalCost = Number(data.totalCostUsd) || 0;
+    var promptTokens = Number(data.promptTokens) || 0;
+    var cacheHit = Number(data.cacheHitTokens) || 0;
+    var hitRate = promptTokens > 0 ? Math.round((cacheHit / promptTokens) * 100) : 0;
+    var reqCount = Number(data.totalRequests) || 0;
+    var budget = Number(data.budgetUsd);
+    var ctxTok = Number(data.contextTokens) || 0;
+    var ctxWin = Number(data.contextWindow) || 1000000;
+
+    var parts = [model];
+    if (ctxTok > 0 && ctxWin > 0) {
+      parts.push("ctx " + formatTokens(ctxTok) + "/" + formatTokens(ctxWin));
+    }
+    parts.push(formatUsd(totalCost));
+    statsEl.textContent = parts.join(" · ");
+
+    var ctxPct = ctxWin > 0 ? ((ctxTok / ctxWin) * 100).toFixed(1) : "0.0";
+    var tip = "Model: " + model
+      + (ctxTok > 0 ? " | Prefill ctx: " + ctxTok.toLocaleString() + " / " + ctxWin.toLocaleString() + " tok (" + ctxPct + "%)" : "")
+      + " | Requests: " + reqCount
+      + " | Total billed: " + totalTokens.toLocaleString() + " tok (Cache hit: " + hitRate + "%)"
+      + " | Spent: $" + totalCost.toFixed(6) + " USD";
+    if (!isNaN(budget) && budget > 0) {
+      tip += " / $" + budget.toFixed(2) + " USD cap";
+    }
+    statsEl.title = tip;
+  }
+
+  function loadStats() {
+    if (!apiBase || typeof fetch !== "function") return;
+    var controller = typeof AbortController !== "undefined" ? new AbortController() : null;
+    var timer = controller ? setTimeout(function () { controller.abort(); }, 6000) : null;
+    fetch(apiBase + "/api/stats", {
+      method: "GET",
+      mode: "cors",
+      signal: controller ? controller.signal : undefined
+    })
+      .then(function (res) {
+        if (!res.ok) throw new Error("HTTP " + res.status);
+        return res.json();
+      })
+      .then(function (data) {
+        renderStats(data);
+      })
+      .catch(function () {
+        if (statsEl) {
+          statsEl.textContent = "deepseek-flash · stats unavailable";
+        }
+      })
+      .finally(function () {
+        if (timer) clearTimeout(timer);
+      });
+  }
+
+  function escapeHtml(str) {
+    return str
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;")
+      .replace(/'/g, "&#39;");
+  }
+
+  function formatInline(rawText) {
+    var codeSlots = [];
+    var escaped = escapeHtml(rawText);
+    escaped = escaped.replace(/`([^`\n]+)`/g, function (_, code) {
+      var idx = codeSlots.length;
+      codeSlots.push("<code>" + code + "</code>");
+      return "\u0000CODE" + idx + "\u0000";
+    });
+
+    escaped = escaped.replace(/\[([^\]]+)\]\(([^)\s]+)\)/g, function (match, label, rawUrl) {
+      var url = rawUrl.replace(/&amp;/g, "&");
+      if (!/^(https?:\/\/|\/|\.\.?\/|mailto:)/i.test(url)) {
+        return label;
+      }
+      var safeHref = escapeHtml(url);
+      var ext = /^https?:\/\//i.test(url) ? ' target="_blank" rel="noopener noreferrer"' : "";
+      return '<a href="' + safeHref + '"' + ext + ">" + label + "</a>";
+    });
+
+    escaped = escaped.replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>");
+    escaped = escaped.replace(/(^|[^\*])\*([^*\n]+)\*(?!\*)/g, "$1<em>$2</em>");
+
+    escaped = escaped.replace(/\u0000CODE(\d+)\u0000/g, function (_, idx) {
+      return codeSlots[Number(idx)] || "";
+    });
+    return escaped;
+  }
+
+  function renderMarkdown(md) {
+    var lines = (md || "").replace(/\r\n/g, "\n").split("\n");
+    var html = [];
+    var inUl = false;
+    var inOl = false;
+    var para = [];
+
+    function flushPara() {
+      if (para.length) {
+        html.push("<p>" + formatInline(para.join(" ")) + "</p>");
+        para = [];
+      }
+    }
+    function closeLists() {
+      if (inUl) { html.push("</ul>"); inUl = false; }
+      if (inOl) { html.push("</ol>"); inOl = false; }
+    }
+
+    for (var i = 0; i < lines.length; i++) {
+      var line = lines[i].trim();
+      if (!line) {
+        flushPara();
+        closeLists();
+        continue;
+      }
+      var ulMatch = line.match(/^[-*]\s+(.+)$/);
+      if (ulMatch) {
+        flushPara();
+        if (inOl) { html.push("</ol>"); inOl = false; }
+        if (!inUl) { html.push("<ul>"); inUl = true; }
+        html.push("<li>" + formatInline(ulMatch[1]) + "</li>");
+        continue;
+      }
+      var olMatch = line.match(/^\d+\.\s+(.+)$/);
+      if (olMatch) {
+        flushPara();
+        if (inUl) { html.push("</ul>"); inUl = false; }
+        if (!inOl) { html.push("<ol>"); inOl = true; }
+        html.push("<li>" + formatInline(olMatch[1]) + "</li>");
+        continue;
+      }
+      var headingMatch = line.match(/^#{1,4}\s+(.+)$/);
+      if (headingMatch) {
+        flushPara();
+        closeLists();
+        html.push("<p><strong>" + formatInline(headingMatch[1]) + "</strong></p>");
+        continue;
+      }
+      closeLists();
+      para.push(line);
+    }
+    flushPara();
+    closeLists();
+    return html.join("");
+  }
+
+  function resetSession() {
+    if (clearBtn.parentNode) {
+      clearBtn.parentNode.removeChild(clearBtn);
+    }
+    hasSubmitted = false;
+    inputEl.readOnly = false;
+    inputEl.removeAttribute("aria-readonly");
+    inputEl.value = "";
+    formEl.classList.remove("is-locked");
+    if (sendBtn && !sendBtn.parentNode) {
+      formEl.appendChild(sendBtn);
+    }
+    if (chipsEl && !chipsEl.parentNode) {
+      formEl.insertAdjacentElement("afterend", chipsEl);
+    }
+    outputWrap.hidden = true;
+    outputEl.classList.remove("is-streaming");
+    outputEl.innerHTML = "";
+    footerEl.textContent = "";
+    footerEl.removeAttribute("title");
+    inputEl.focus();
+  }
+
+  clearBtn.addEventListener("click", resetSession);
+
+  if (chipsEl) {
+    chipsEl.addEventListener("click", function (ev) {
+      if (hasSubmitted) return;
+      var btn = ev.target && ev.target.closest ? ev.target.closest(".ai-box__chip") : null;
+      if (!btn) return;
+      var q = btn.getAttribute("data-q") || "";
+      inputEl.value = q;
+      inputEl.focus();
+    });
+  }
+
+  formEl.addEventListener("submit", function (ev) {
+    ev.preventDefault();
+    if (hasSubmitted) return;
+
+    var question = (inputEl.value || "").trim();
+    if (!question) {
+      inputEl.focus();
+      return;
+    }
+
+    // Strict single-turn lock: remove send button from DOM immediately
+    hasSubmitted = true;
+    if (sendBtn && sendBtn.parentNode) {
+      sendBtn.parentNode.removeChild(sendBtn);
+    }
+    if (chipsEl && chipsEl.parentNode) {
+      chipsEl.parentNode.removeChild(chipsEl);
+    }
+    inputEl.value = question;
+    inputEl.readOnly = true;
+    inputEl.setAttribute("aria-readonly", "true");
+    formEl.classList.add("is-locked");
+
+    outputWrap.hidden = false;
+    outputEl.classList.add("is-streaming");
+    outputEl.innerHTML = '<p class="ai-box__status">Reading repository knowledge base&hellip;</p>';
+    footerEl.textContent = "prefill · reading repo knowledge base…";
+    footerEl.removeAttribute("title");
+
+    var accumulated = "";
+    var turnInfo = null;
+    var tStart = performance.now();
+    var tFirstDelta = 0;
+    var tLastDelta = 0;
+
+    fetch(apiBase + "/api/ask", {
+      method: "POST",
+      mode: "cors",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ question: question })
+    })
+      .then(function (res) {
+        if (!res.ok) {
+          return res.json().catch(function () { return {}; }).then(function (errBody) {
+            throw new Error(errBody.error || ("Request failed (HTTP " + res.status + ")"));
+          });
+        }
+        if (!res.body || !res.body.getReader) {
+          throw new Error("Streaming is not supported in this browser.");
+        }
+        var reader = res.body.getReader();
+        var decoder = new TextDecoder("utf-8");
+        var buffer = "";
+
+        function handleLine(rawLine) {
+          var line = rawLine.trim();
+          if (!line || line.indexOf("data:") !== 0) return;
+          var payloadStr = line.slice(5).trim();
+          if (!payloadStr || payloadStr === "[DONE]") return;
+          var msg;
+          try {
+            msg = JSON.parse(payloadStr);
+          } catch (_) {
+            return;
+          }
+          if (msg.type === "delta" && typeof msg.content === "string") {
+            var now = performance.now();
+            if (!tFirstDelta) {
+              tFirstDelta = now;
+              footerEl.textContent = "TTFT " + formatLatency(tFirstDelta - tStart) + " · decoding…";
+            }
+            tLastDelta = now;
+            accumulated += msg.content;
+            outputEl.innerHTML = renderMarkdown(accumulated);
+          } else if (msg.type === "done") {
+            turnInfo = msg.turn || null;
+            if (msg.totals) {
+              renderStats(msg.totals);
+            }
+          } else if (msg.type === "error") {
+            throw new Error(msg.error || "Upstream AI error.");
+          }
+        }
+
+        function pump() {
+          return reader.read().then(function (chunk) {
+            if (chunk.done) {
+              if (buffer.trim()) handleLine(buffer);
+              return;
+            }
+            buffer += decoder.decode(chunk.value, { stream: true });
+            var parts = buffer.split("\n");
+            buffer = parts.pop() || "";
+            for (var i = 0; i < parts.length; i++) {
+              handleLine(parts[i]);
+            }
+            return pump();
+          });
+        }
+
+        return pump();
+      })
+      .then(function () {
+        outputEl.classList.remove("is-streaming");
+        if (!accumulated.trim()) {
+          outputEl.innerHTML = '<p class="ai-box__error">No response was returned. Click Clear to try again.</p>';
+        }
+
+        var statusParts = [];
+        if (tFirstDelta > 0) {
+          statusParts.push("TTFT " + formatLatency(tFirstDelta - tStart));
+        }
+        var decodeTokPerSec = null;
+        if (turnInfo) {
+          var compTok = Number(turnInfo.completionTokens) || 0;
+          var promptTok = Number(turnInfo.promptTokens) || 0;
+          var hitTok = Number(turnInfo.cacheHitTokens) || 0;
+          var decodeMs = tLastDelta - tFirstDelta;
+          if (compTok > 1 && decodeMs > 0) {
+            var tpot = decodeMs / (compTok - 1);
+            statusParts.push("TPOT " + tpot.toFixed(1) + "ms/tok");
+            decodeTokPerSec = (1000 / tpot).toFixed(1);
+          }
+          if (promptTok > 0) {
+            var hitPct = Math.round((hitTok / promptTok) * 100);
+            statusParts.push(hitPct + "% cached");
+          }
+          statusParts.push("$" + (Number(turnInfo.costUsd) || 0).toFixed(5));
+
+          var tipParts = [
+            "Prompt: " + promptTok.toLocaleString() + " tok (" + hitTok.toLocaleString() + " cached)",
+            "Output: " + compTok.toLocaleString() + " tok"
+          ];
+          if (decodeTokPerSec) {
+            tipParts.push("Decode: " + decodeTokPerSec + " tok/s");
+          }
+          tipParts.push("Grounded strictly on scliubit.github.io repo");
+          footerEl.title = tipParts.join(" | ");
+        } else {
+          statusParts.push("Grounded strictly on GitHub repo");
+        }
+        footerEl.textContent = statusParts.join(" · ");
+      })
+      .catch(function (err) {
+        outputEl.classList.remove("is-streaming");
+        var msg = (err && err.message) ? err.message : "Failed to reach the AI relay service.";
+        outputEl.innerHTML = '<p class="ai-box__error">' + escapeHtml(msg) + "</p>";
+        footerEl.textContent = "Session ended · Click Clear to ask a new question";
+      })
+      .finally(function () {
+        if (hasSubmitted && !clearBtn.parentNode) {
+          formEl.appendChild(clearBtn);
+        }
+      });
+  });
+
+  loadStats();
+})();
+</script>

@@ -79,7 +79,13 @@ html[data-style="retro"] {
     .highlight,
     .news-section li > b:first-child,
     .research-card__tags span,
-    .publications-number {
+    .publications-number,
+    .ai-box__header,
+    .ai-box__chevron,
+    .ai-box__send,
+    .ai-box__clear,
+    .ai-box__chip,
+    .ai-box__footer {
         font-family: $retro-mono;
     }
 }

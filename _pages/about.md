@@ -31,7 +31,7 @@ redirect_from:
   </div>
 </div>
 
-<br>
+{% include home-ai-box.html %}
 
 Hello :-)
 

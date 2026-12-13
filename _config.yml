@@ -16,6 +16,7 @@ description              : &description "Shicong LIU's Homepage"
 url                      : https://scliubit.github.io # the base hostname & protocol for your site e.g. "https://[your GitHub username].github.io"
 baseurl                  : "" # the subpath of your site, e.g. "/blog"
 repository               : "scliubit/scliubit.github.io"
+ai_api_base              : "https://43.134.89.253"
 
 # Site Author - The following control what appear as part of the author content on the side bar.
 #               If a field is blank the icon and link will not appear, otherwise it will be shown.
@@ -170,6 +171,7 @@ exclude:
   - .jekyll-assets-cache
   - .sass-cache
   - abandoned
+  - ai_relay
   - assets/js/_main.js
   - assets/js/plugins
   - assets/js/vendor
