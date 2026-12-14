@@ -6,30 +6,58 @@ Replacement for main.py. Compared with the old script:
 - auto mode: tries a direct connection first, then falls back to rotating
   free proxies (direct is fast when it works, e.g. local runs; CI runners
   are often blocked by Scholar and need the proxy path)
-- fixes scholarly's proxy health-check mapping and free-proxy refresh calls
-- keeps proxy rotation in the outer loop, re-binds both sessions after each
-  rotation, and fails fast on captchas so retries remain bounded
+- probes free proxies concurrently via HTTPS CONNECT to scholar.google.com:443
+  instead of scholarly's serial plain-HTTP http://httpbin.org/ip check
+- loads proxy lists lazily with HTTPS filtering and empty-list/error guards
+- fetches all required author sections in a single profile request
+- keeps proxy rotation in the outer loop, suppresses scholarly's broken
+  closed-client 403 retry, and fails fast on captchas
 - validates the author identity and payload before touching existing results
 - writes output atomically and exits non-zero on failure so CI shows red
   instead of silently keeping stale data
 """
 
 import argparse
+from concurrent.futures import ThreadPoolExecutor
 import json
 import logging
 import os
+import random
+import socket
 import sys
 import tempfile
 import time
 from datetime import datetime, timezone
+from urllib.parse import urlparse
 
+import requests
 from fp.fp import FreeProxy
 from scholarly import ProxyGenerator, scholarly
+from scholarly.data_types import AuthorSource
 
 MAX_RETRIES = 10
+MAX_PROXY_RETRIES = 15
 RETRY_DELAY = 60  # seconds between direct-connection retries
 DEFAULT_SCHOLAR_ID = "x47f3O4AAAAJ"
 FILL_SECTIONS = ["basics", "indices", "counts", "publications"]
+
+PROBE_TARGET_HOST = "scholar.google.com"
+PROBE_TARGET_PORT = 443
+PROBE_TIMEOUT = 3.0
+PROBE_BATCH_SIZE = 20
+PROBE_WORKERS = 20
+FALLBACK_FEED_TIMEOUT = 10
+FALLBACK_FEED_LIMIT = 200
+FALLBACK_PROXY_FEEDS = (
+    (
+        "monosans/proxy-list",
+        "https://raw.githubusercontent.com/monosans/proxy-list/main/proxies/http.txt",
+    ),
+    (
+        "proxifly/free-proxy-list",
+        "https://cdn.jsdelivr.net/gh/proxifly/free-proxy-list@main/proxies/protocols/http/data.txt",
+    ),
+)
 
 RESULTS_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "results")
 
@@ -44,40 +72,181 @@ class CaptchaDetected(RuntimeError):
     pass
 
 
+def probe_https_connect(
+    proxy: str,
+    target_host: str = PROBE_TARGET_HOST,
+    target_port: int = PROBE_TARGET_PORT,
+    timeout: float = PROBE_TIMEOUT,
+) -> bool:
+    """Return True if proxy establishes an HTTPS CONNECT tunnel to target."""
+    try:
+        parsed = urlparse(proxy if "://" in proxy else f"http://{proxy}")
+        host = parsed.hostname
+        port = parsed.port
+    except ValueError:
+        return False
+    if not host or not port:
+        return False
+
+    request = (
+        f"CONNECT {target_host}:{target_port} HTTP/1.1\r\n"
+        f"Host: {target_host}:{target_port}\r\n"
+        f"Accept: */*\r\n"
+        f"\r\n"
+    ).encode("ascii")
+
+    deadline = time.monotonic() + timeout
+    try:
+        with socket.create_connection((host, port), timeout=timeout) as sock:
+            remaining = deadline - time.monotonic()
+            if remaining <= 0:
+                return False
+            sock.settimeout(remaining)
+            sock.sendall(request)
+
+            data = b""
+            while b"\n" not in data and len(data) < 4096:
+                remaining = deadline - time.monotonic()
+                if remaining <= 0:
+                    return False
+                sock.settimeout(remaining)
+                chunk = sock.recv(1024)
+                if not chunk:
+                    break
+                data += chunk
+    except OSError:
+        return False
+
+    status_line = data.split(b"\n", 1)[0].rstrip(b"\r")
+    parts = status_line.split(None, 2)
+    if len(parts) < 2 or not parts[0].startswith(b"HTTP/"):
+        return False
+    try:
+        code = int(parts[1])
+    except ValueError:
+        return False
+    return 200 <= code < 300
+
+
 class ManagedProxyGenerator(ProxyGenerator):
     """Apply dependency compatibility fixes and leave rotation to the caller."""
 
+    def has_proxy(self) -> bool:
+        # Returning True keeps retry/backoff control in our outer loop and
+        # prevents scholarly's _get_page() from entering its broken 403
+        # self._new_session() path (which closes the client without updating
+        # its local session reference) or sleeping 60-120s on DOSException.
+        return True
+
     def _check_proxy(self, proxies) -> bool:
-        request_proxies = {}
-        for scheme in ("http", "https"):
-            proxy = proxies.get(scheme) or proxies.get(f"{scheme}://")
-            if proxy:
-                request_proxies[scheme] = proxy
-        return super()._check_proxy(request_proxies)
+        # Proxies yielded by _fp_coroutine have already passed the HTTPS
+        # CONNECT probe to scholar.google.com:443. Skip scholarly's flaky
+        # plain-HTTP http://httpbin.org/ip check.
+        return any(
+            proxies.get(key) for key in ("http", "https", "http://", "https://")
+        )
+
+    def _iter_proxy_sources(self, timeout: float):
+        fp_sources = (
+            ("sslproxies.org", False, False),
+            ("free-proxy-list.net", True, True),
+        )
+        seen = set(self._dirty_freeproxies)
+
+        def normalize_and_dedupe(raw_list, shuffle=False, limit=None):
+            fresh = []
+            for entry in raw_list:
+                entry = entry.strip()
+                if not entry:
+                    continue
+                if "://" in entry:
+                    scheme, entry = entry.split("://", 1)
+                    if scheme.lower() not in ("http", "https"):
+                        continue
+                entry = entry.rstrip("/")
+                if entry and entry not in seen:
+                    seen.add(entry)
+                    fresh.append(entry)
+            if shuffle:
+                random.shuffle(fresh)
+            if limit is not None:
+                fresh = fresh[:limit]
+            return fresh
+
+        for label, repeat, https_only in fp_sources:
+            try:
+                freeproxy = FreeProxy(rand=False, timeout=timeout, https=https_only)
+                raw = freeproxy.get_proxy_list(repeat=repeat)
+            except Exception as e:
+                log.warning("Failed to fetch proxy list from %s: %r", label, e)
+                continue
+            fresh = normalize_and_dedupe(raw)
+            log.info("Loaded %d candidate proxies from %s", len(fresh), label)
+            if fresh:
+                yield fresh
+
+        for label, url in FALLBACK_PROXY_FEEDS:
+            try:
+                resp = requests.get(url, timeout=FALLBACK_FEED_TIMEOUT)
+                resp.raise_for_status()
+                raw = resp.text.splitlines()
+            except Exception as e:
+                log.warning("Failed to fetch proxy list from %s: %r", label, e)
+                continue
+            fresh = normalize_and_dedupe(
+                raw, shuffle=True, limit=FALLBACK_FEED_LIMIT
+            )
+            log.info("Loaded %d candidate proxies from %s", len(fresh), label)
+            if fresh:
+                yield fresh
+
+    def _probe_batch(self, batch: list[str]) -> list[str]:
+        workers = min(PROBE_WORKERS, len(batch))
+        with ThreadPoolExecutor(max_workers=workers) as pool:
+            results = list(pool.map(probe_https_connect, batch))
+        return [proxy for proxy, ok in zip(batch, results) if ok]
 
     def _fp_coroutine(self, timeout=1, wait_time=120):
-        freeproxy = FreeProxy(rand=False, timeout=timeout)
         if not hasattr(self, "_dirty_freeproxies"):
             self._dirty_freeproxies = set()
-        all_proxies = freeproxy.get_proxy_list(repeat=False)
-        all_proxies.reverse()
 
         t1 = time.time()
-        while time.time() - t1 < wait_time:
-            proxy = all_proxies.pop()
-            if not all_proxies:
-                all_proxies = freeproxy.get_proxy_list(repeat=True)
-                all_proxies.reverse()
-            if proxy in self._dirty_freeproxies:
-                continue
-            proxies = {"http://": proxy, "https://": proxy}
-            proxy_works = self._check_proxy(proxies)
-            if proxy_works:
-                dirty_proxy = yield proxy
-                t1 = time.time()
-            else:
-                dirty_proxy = proxy
-            self._dirty_freeproxies.add(dirty_proxy)
+        checked = 0
+        passed = 0
+        for source_proxies in self._iter_proxy_sources(timeout):
+            for start in range(0, len(source_proxies), PROBE_BATCH_SIZE):
+                if time.time() - t1 >= wait_time:
+                    raise RuntimeError(
+                        f"Timed out after {wait_time}s looking for HTTPS proxies "
+                        f"(checked {checked}, passed {passed})"
+                    )
+                batch = [
+                    proxy
+                    for proxy in source_proxies[start : start + PROBE_BATCH_SIZE]
+                    if proxy not in self._dirty_freeproxies
+                ]
+                if not batch:
+                    continue
+                checked += len(batch)
+                working = self._probe_batch(batch)
+                working_set = set(working)
+                for proxy in batch:
+                    if proxy not in working_set:
+                        self._dirty_freeproxies.add(proxy)
+                passed += len(working)
+                log.info(
+                    "HTTPS CONNECT probe batch: %d/%d ready (total %d/%d)",
+                    len(working), len(batch), passed, checked,
+                )
+                for proxy in working:
+                    dirty_proxy = yield proxy
+                    t1 = time.time()
+                    if dirty_proxy:
+                        self._dirty_freeproxies.add(dirty_proxy)
+
+        raise RuntimeError(
+            f"No working HTTPS proxies available (checked {checked}, passed {passed})"
+        )
 
     def _handle_captcha2(self, url):
         raise CaptchaDetected("Google Scholar requested a captcha")
@@ -99,8 +268,15 @@ def bind_proxy_generator(pg: ManagedProxyGenerator) -> None:
 
 
 def fetch_author_once(scholar_id: str) -> dict:
-    author = scholarly.search_author_id(scholar_id)
-    return scholarly.fill(author, sections=FILL_SECTIONS)
+    # Fill all required sections in a single profile request instead of
+    # search_author_id() + fill(), which fetches the exact same page twice.
+    author_stub = {
+        "container_type": "Author",
+        "filled": [],
+        "scholar_id": scholar_id,
+        "source": AuthorSource.AUTHOR_PROFILE_PAGE,
+    }
+    return scholarly.fill(author_stub, sections=FILL_SECTIONS)
 
 
 def fetch_author_direct(scholar_id: str, retries: int):
@@ -111,7 +287,7 @@ def fetch_author_direct(scholar_id: str, retries: int):
             log.info("Direct fetch succeeded on attempt %d/%d", attempt, retries)
             return author
         except Exception as e:
-            log.warning("Direct attempt %d/%d failed: %s", attempt, retries, e)
+            log.warning("Direct attempt %d/%d failed: %r", attempt, retries, e)
             if attempt < retries:
                 time.sleep(RETRY_DELAY)
     return None
@@ -142,12 +318,12 @@ def fetch_author_via_proxies(scholar_id: str, retries: int):
             return author
         except Exception as e:
             last_err = e
-            log.warning("Proxy attempt %d/%d failed: %s", attempt, retries, e)
+            log.warning("Proxy attempt %d/%d failed: %r", attempt, retries, e)
             if attempt < retries:
                 try:
                     rotate_proxy(pg, attempt)
                 except Exception as re:
-                    log.warning("Proxy rotation failed: %s", re)
+                    log.warning("Proxy rotation failed: %r", re)
                     break
     if last_err is not None:
         raise last_err
@@ -221,9 +397,9 @@ def main() -> int:
 
     if author is None and args.mode in ("auto", "proxy"):
         try:
-            author = fetch_author_via_proxies(scholar_id, MAX_RETRIES)
+            author = fetch_author_via_proxies(scholar_id, MAX_PROXY_RETRIES)
         except Exception as e:
-            log.error("All proxy attempts failed: %s", e)
+            log.error("All proxy attempts failed: %r", e)
 
     if author is None:
         log.error("Fetch failed; keeping existing results")
