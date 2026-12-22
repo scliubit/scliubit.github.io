@@ -7,6 +7,10 @@ author_profile: true
 
 {% include base_path %}
 {% assign visible_posts = site.posts | where_exp: "post", "post.hidden != true" %}
+{% comment %} Posts with `pinned: true` come first within each tag. {% endcomment %}
+{% assign pinned_posts = visible_posts | where_exp: "post", "post.pinned == true" %}
+{% assign other_posts = visible_posts | where_exp: "post", "post.pinned != true" %}
+{% assign visible_posts = pinned_posts | concat: other_posts %}
 {% include group-by-array collection=visible_posts field="tags" %}
 
 {% for tag in group_names %}

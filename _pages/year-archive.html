@@ -11,9 +11,20 @@ redirect_from:
 
 {% include refresher.html %}
 
+{% comment %} Posts with `pinned: true` go first, newest first, and are left out of the year groups. {% endcomment %}
+{% assign visible_posts = site.posts | where_exp: "post", "post.hidden != true" %}
+{% assign pinned_posts = visible_posts | where_exp: "post", "post.pinned == true" %}
+{% assign other_posts = visible_posts | where_exp: "post", "post.pinned != true" %}
+
+{% if pinned_posts.size > 0 %}
+  <h2 id="pinned" class="archive__subtitle">📌 置顶 / Pinned</h2>
+  {% for post in pinned_posts %}
+    {% include archive-single.html %}
+  {% endfor %}
+{% endif %}
+
 {% capture written_year %}'None'{% endcapture %}
-{% for post in site.posts %}
-  {% if post.hidden %}{% continue %}{% endif %}
+{% for post in other_posts %}
   {% capture year %}{{ post.date | date: '%Y' }}{% endcapture %}
   {% if year != written_year %}
     <h2 id="{{ year | slugify }}" class="archive__subtitle">{{ year }}</h2>

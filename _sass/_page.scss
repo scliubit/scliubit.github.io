@@ -84,6 +84,37 @@
     }
   }
 
+  /* Display formulas scroll sideways only when they do not fit. The box is as wide as the formula
+     (at least the text column, so short ones stay centred) up to max-width; past that it scrolls. */
+  mjx-container[jax][display="true"] {
+    width: max-content;
+    min-width: 100%;
+    max-width: 100%;
+    margin: 0.7em 0;
+    padding: 0.3em 0; // keeps tall glyphs from being clipped and the bar off the formula
+    overflow-x: auto;
+    overflow-y: hidden;
+
+    // The page keeps 2 of 12 columns empty on the right here; let formulas use them before scrolling.
+    @include breakpoint($large) {
+      max-width: 126%;
+    }
+
+    // Styled so that the bar stays visible where the system would only show it while scrolling.
+    &::-webkit-scrollbar {
+      height: 6px;
+    }
+
+    &::-webkit-scrollbar-thumb {
+      border-radius: 3px;
+      background: rgba(128, 128, 128, 0.6);
+    }
+
+    @supports (-moz-appearance: none) { // Firefox has no ::-webkit-scrollbar
+      scrollbar-width: thin;
+    }
+  }
+
   dt {
     margin-top: 1em;
     font-family: $sans-serif;

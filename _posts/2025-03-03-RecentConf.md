@@ -1,8 +1,9 @@
 ---
 layout:     post
-title:      "📌   【置顶】通信会议速查表<br>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;[Pin] Recent Conferences"
+title:      "通信会议速查表<br>Recent Conferences"
 subtitle:   "DDL Lookup Table"
-date:       2026-12-31
+date:       2025-03-03
+pinned:     true
 author:     "Shicong Liu"
 permalink:  /posts/RecentConf/
 excerpt:    "会议DDL速查表。会议时间往往会延期。<br>Lookup Table for communications related conferences. DDLs are usually extended in recent years."
