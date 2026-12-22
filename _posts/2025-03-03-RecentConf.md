@@ -34,28 +34,28 @@ This table is currently maintained by Claude Code. Please contact me if you have
 
 | DDL (M) | Conference   | Date (M)      | Location                  | Website                                                      |
 | ------- | ------------ | ------------- | ------------------------- | ------------------------------------------------------------ |
-| Jan.    | ISIT'27      | Jun. 27–Jul. 2 | Sorrento, Italy         | [ISIT'27](https://2027.ieee-isit.org/)                       |
-| Feb.    | EuCNC'27     | Jun. (TBD)    | TBD                       | [EuCNC](https://www.eucnc.eu/)                               |
-| Mar.    | PIMRC'27     | Sep. (TBD)    | Lisbon, Portugal          | [PIMRC'27](https://pimrc2027.ieee-pimrc.org/)                |
-|         | MeditCom'27  | Jul. (TBD)    | TBD                       | TBD                                                          |
-|         | MobiCom'27   | TBD           | TBD                       | [MobiCom'27](https://www.sigmobile.org/mobicom/2027/)        |
-|         | VTCFall'27   | Sep./Oct. (TBD) | TBD                     | [VTCFall'27](https://events.vtsociety.org/vtc2027-fall/)     |
-|         | SPAWC'27     | TBD           | TBD                       | [SPAWC'27](https://2027.ieeespawc.org/)                      |
-|         | EUSIPCO'27   | Sep. (TBD)    | TBD                       | [EUSIPCO](https://eurasip.org/events/)                       |
+| Jan.    | ISIT'27      | Jun. 27–Jul. 2 | Sorrento, Italy           | [ISIT'27](https://2027.ieee-isit.org/)                       |
+|         | EuCNC'27     | Jun. 8–11     | Dublin, Ireland           | [EuCNC](https://www.eucnc.eu/)                               |
+| Feb.    | VTCFall'27   | Sep. 27–30    | Osaka, Japan              | [VTCFall'27](https://events.vtsociety.org/vtc2027-fall/)     |
+|         | EUSIPCO'27   | Aug. 30–Sep. 3 | Darmstadt, Germany        | [EUSIPCO'27](https://eusipco2027.de/)                        |
+|         | MeditCom'27  | Jul. 5–8      | Tunis, Tunisia            | [MeditCom'27](https://meditcom2027.ieee-meditcom.org/)       |
+| Mar.    | PIMRC'27     | Sep. 7–10     | Lisbon, Portugal          | [PIMRC'27](https://pimrc2027.ieee-pimrc.org/)                |
+|         | MobiCom'27   | Oct. 18–22    | Athens, Greece            | [MobiCom'27](https://www.sigmobile.org/mobicom/2027/)        |
+|         | SPAWC'27     | TBD           | TBD                       | [SPAWC](https://signalprocessingsociety.org/event-names/spawc) |
 | Apr.    | ICCC'27      | Aug. (TBD)    | TBD                       | TBD                                                          |
-|         | Globecom'27  | Dec. 6–10     | Abu Dhabi, UAE            | [Globecom'27](https://globecom2027.ieee-globecom.org/)       |
+|         | Globecom'27  | Dec. 12–16    | Sydney, Australia         | [Globecom'27](https://www.comsoc.org/conferences-events/ieee-global-communications-conference-2027) |
 | May.    | Asilomar'27  | Oct. (TBD)    | Pacific Grove, CA, USA    | [Asilomar](https://www.asilomarsscconf.org/)                 |
-| Jun.    | WCSP'27      | Oct./Nov. (TBD) | TBD                     | [WCSP'27](http://www.ic-wcsp.org/2027/)                      |
+| Jun.    | WCSP'27      | Oct./Nov. (TBD) | TBD                       | [WCSP'27](http://www.ic-wcsp.org/)                           |
 | Jul.    | HK6GWS'27    | Sep. (TBD)    | Hong Kong, China          | [HK6GWS'27](https://hk6gws2027.ieee-hk6gws.org/)             |
 |         | INFOCOM'28   | May$${}^{+1}$$ (TBD) | TBD                | [INFOCOM'28](https://infocom2028.ieee-infocom.org/)          |
 | Aug.    |              |               |                           |                                                              |
-| Sept.   | ICASSP'28    | May$${}^{+1}$$ (TBD) | TBD                | [ICASSP'28](https://2028.ieeeicassp.org/)                    |
-|         | WCNC'28      | TBD$${}^{+1}$$ | TBD                      | [WCNC'28](https://wcnc2028.ieee-wcnc.org/)                   |
+| Sept.   | ICASSP'28    | May 28–Jun. 2$${}^{+1}$$ | Tokyo, Japan              | [ICASSP'28](https://2028.ieeeicassp.org/)                    |
+|         | WCNC'28      | Apr.$${}^{+1}$$ (TBD) | Bangalore, India          | [WCNC'28](https://wcnc2028.ieee-wcnc.org/)                   |
 |         | MMSys'28     | Mar.$${}^{+1}$$ (TBD) | TBD               | TBD                                                          |
 | Oct.    | ICC'28       | May 28–Jun. 1$${}^{+1}$$ | Chengdu, China | [ICC'28](https://icc2028.ieee-icc.org/)                      |
-|         | ICMLCN'28    | TBD$${}^{+1}$$ | TBD                      | TBD                                                          |
 | Nov.    |              |               |                           |                                                              |
-| Dec.    | VTCSpring'28 | TBD$${}^{+1}$$ | TBD                      | [VTCSpring'28](https://events.vtsociety.org/vtc2028-spring/) |
+| Dec.    | ICMLCN'28    | TBD$${}^{+1}$$ | TBD                      | TBD                                                          |
+|         | VTCSpring'28 | TBD$${}^{+1}$$ | TBD                       | [VTCSpring'28](https://events.vtsociety.org/)                |
 
 
 
@@ -78,14 +78,13 @@ This table is currently maintained by Claude Code. Please contact me if you have
 | Jul.    | HK6GWS'26    | Dec. 3–4               | Hong Kong, China       | [HK6GWS'26](https://hk6gws2026.ieee-hk6gws.org/)             |
 |         | INFOCOM'27   | May 24–27$${}^{+1}$$   | Honolulu, Hawaii, USA  | [INFOCOM'27](https://infocom2027.ieee-infocom.org/)          |
 | Aug.    | WCSP'26      | Nov. 12–14             | Shenzhen, China        | [WCSP'26](http://www.ic-wcsp.org/2026/)                      |
-| Sept.   | VTCSpring'27 | Jun. 20–23$${}^{+1}$$  | Hamburg, Germany       | [VTCSpring'27](https://events.vtsociety.org/vtc2027-spring/) |
-|         | WCNC'27      | Apr. 5–8$${}^{+1}$$    | Panama City, Panama    | [WCNC'27](https://wcnc2027.ieee-wcnc.org/)                   |
-|         | ICASSP'27    | May 16–21$${}^{+1}$$   | Toronto, Canada        | [ICASSP'27](https://2027.ieeeicassp.org/)                    |
-|         | MMSys'27     | Mar.$${}^{+1}$$        | TBD                    | TBD                                                          |
-| Oct.    | ICC'27       | May 30–Jun. 3$${}^{+1}$$ | Washington, D.C., USA | [ICC'27](https://icc2027.ieee-icc.org/)                     |
-|         | ICMLCN'27    | TBD$${}^{+1}$$         | TBD                    | [ICMLCN'27](https://icmlcn2027.ieee-icmlcn.org/)             |
-| Nov.    |              |                        |                        |                                                              |
-| Dec.    |              |                        |                        |                                                              |
+| Sept.   | MobiCom'27   | Oct. 18–22$${}^{+1}$$ | Athens, Greece            | [MobiCom'27](https://www.sigmobile.org/mobicom/2027/)        |
+|         | MMSys'27     | Mar. 30–Apr. 2$${}^{+1}$$ | Ghent, Belgium            | [MMSys'27](https://2027.acmmmsys.org/)                       |
+|         | ICASSP'27    | May 16–21$${}^{+1}$$ | Toronto, Canada           | [ICASSP'27](https://2027.ieeeicassp.org/)                    |
+| Oct.    | VTCSpring'27 | Jun. 20–23$${}^{+1}$$ | Hamburg, Germany          | [VTCSpring'27](https://events.vtsociety.org/vtc2027-spring/) |
+|         | ICC'27       | May 30–Jun. 3$${}^{+1}$$ | Washington, D.C., USA     | [ICC'27](https://icc2027.ieee-icc.org/)                      |
+| Nov.    | WCNC'27      | Apr. 5–8$${}^{+1}$$ | Panama City, Panama       | [WCNC'27](https://wcnc2027.ieee-wcnc.org/)                   |
+| Dec.    | ICMLCN'27    | Jun. 14–16$${}^{+1}$$ | Paris, France             | [ICMLCN'27](https://icmlcn2027.ieee-icmlcn.org/)             |
 
 $${}^{+1}$$ 表示实际开会时间在第二年
 

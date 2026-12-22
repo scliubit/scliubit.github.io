@@ -22,7 +22,7 @@ sitemap: false
 
 ### Website Navigation & Interactive Features
 - Homepage ({{ site.url }}/): Biography, News ({{ site.url }}/#news), Research overview ({{ site.url }}/#research), Selected Publications ({{ site.url }}/#publications), and 6 selectable color themes (`claude`, `sunrise`, `one-dark-pro`, `tidal`, `retro` with self-hosted pixel fonts, `default`) plus Light/Dark mode toggle.
-- Conference Deadline Timeline ({{ site.url }}/conf-timeline.html): Interactive tracker and `.ics` calendar subscription ({{ site.url }}/files/conference-calendar.ics) for IEEE ComSoc/SPS wireless communications and signal processing conferences.
+- Conference Deadline Timeline ({{ site.url }}/conf-timeline.html): Interactive tracker and `.ics` calendar subscription ({{ site.url }}/conference-calendar.ics) for IEEE ComSoc/SPS wireless communications and signal processing conferences.
 - Interactive Toy Demo ({{ site.url }}/demo.html): Interactive visualization demo for near-field optimal movable antenna placement.
 - Full Publications Archive: {{ site.url }}/publications/
 - Academic Talks & Seminars: {{ site.url }}/talks/
