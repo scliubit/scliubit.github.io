@@ -482,6 +482,18 @@ body:hover .visually-hidden button {
   // color: mix(#fff, $red, 10%);
   color: var(--global-footnote-color);
   text-decoration: none;
+
+  &::before {
+    content: "[";
+  }
+
+  &::after {
+    content: "]";
+  }
+}
+
+sup[role="doc-noteref"] + sup[role="doc-noteref"] {
+  margin-left: 0.1em;
 }
 
 .footnotes {
